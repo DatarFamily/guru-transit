@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e8">
+  <title>Guru &amp; Jupiter — Position finder</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1e2b26;
+      --muted: #68746d;
+      --paper: #f5f1e8;
+      --card: #fffdf8;
+      --line: #e4ded1;
+      --green: #2f5d4b;
+      --green-dark: #244838;
+      --gold: #c29248;
+      --soft-green: #e9f0e8;
+      --shadow: 0 20px 60px rgb(42 47 36 / 8%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 0%, rgb(194 146 72 / 10%), transparent 34rem),
+        var(--paper);
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    }
+
+    .page-shell {
+      width: min(100% - 40px, 1020px);
+      margin: 0 auto;
+      padding: 54px 0 44px;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 52px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .sun-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid rgb(194 146 72 / 55%);
+      border-radius: 50%;
+      color: var(--gold);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .intro {
+      max-width: 690px;
+      margin-bottom: 33px;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 7vw, 62px);
+      font-weight: 500;
+      letter-spacing: -.045em;
+      line-height: 1.06;
+    }
+
+    .intro-copy {
+      max-width: 570px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .calculator, .results {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .calculator { padding: 27px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(180px, .8fr);
+      gap: 19px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field-hint {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    select, input {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 14px;
+      border: 1px solid #d8d2c6;
+      border-radius: 9px;
+      outline: none;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+      font-size: 15px;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgb(47 93 75 / 12%);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 23px;
+    }
+
+    button {
+      min-height: 50px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 9px;
+      color: #fff;
+      background: var(--green);
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: var(--green-dark);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgb(194 146 72 / 65%);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .48;
+    }
+
+    .results { margin-top: 27px; }
+
+    .results[hidden] { display: none; }
+
+    .results-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 23px 25px 19px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .results-heading h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .range-label {
+      align-self: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary {
+      margin: 0;
+      padding: 15px 25px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .summary strong { color: var(--ink); }
+
+    .coverage-note {
+      margin: 0;
+      padding: 13px 25px;
+      border-bottom: 1px solid var(--line);
+      color: #795726;
+      background: #fbf4e7;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .coverage-note[hidden] { display: none; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 15px 20px;
+      border-bottom: 1px solid #eee9df;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      background: #faf8f2;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    td { font-size: 14px; }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .date-cell { min-width: 145px; white-space: nowrap; font-weight: 650; }
+
+    .sign-name {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 5px 9px;
+      font-weight: 650;
+    }
+
+    .marathi {
+      color: var(--muted);
+      font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .position {
+      display: inline-flex;
+      min-width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      margin-right: 7px;
+      border-radius: 50%;
+      color: var(--green-dark);
+      background: var(--soft-green);
+      font-weight: 750;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-left: 7px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      color: #795726;
+      background: #fbf1df;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .03em;
+      vertical-align: middle;
+    }
+
+    .current-tag {
+      color: var(--green-dark);
+      background: var(--soft-green);
+    }
+
+    .empty-state {
+      padding: 22px 25px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .empty-state[hidden] { display: none; }
+
+    .footnote {
+      margin: 19px 2px 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    @media (max-width: 640px) {
+      .page-shell { width: min(100% - 28px, 1020px); padding-top: 32px; }
+      .masthead { margin-bottom: 38px; }
+      .intro-copy { font-size: 15px; }
+      .calculator { padding: 20px; }
+      .form-grid { grid-template-columns: 1fr; gap: 17px; }
+      .actions button { width: 100%; }
+      .results-heading { padding: 20px; }
+      .summary, .coverage-note { padding-right: 20px; padding-left: 20px; }
+      th, td { padding: 13px 15px; }
+      th { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <div class="masthead" aria-label="Guru and Jupiter">
+      <span class="sun-mark" aria-hidden="true">✳</span>
+      <span>Guru · Jupiter</span>
+    </div>
+
+    <header class="intro">
+      <p class="eyebrow">A simple rashi reference</p>
+      <h1>Find Guru’s position<br>for your zodiac sign.</h1>
+      <p class="intro-copy">Choose a zodiac sign and look ahead. The table follows Jupiter’s sign changes in the linked Vedic transit calendar and calculates the resulting Guru position for your sign.</p>
+    </header>
+
+    <form class="calculator" id="position-form">
+      <div class="form-grid">
+        <div>
+          <label for="zodiac">Your zodiac sign</label>
+          <select id="zodiac" name="zodiac" required>
+            <option value="" selected disabled>Select a sign</option>
+          </select>
+          <span class="field-hint">Signs are numbered Aries 1 through Pisces 12.</span>
+        </div>
+        <div>
+          <label for="years">How many years ahead?</label>
+          <input id="years" name="years" type="number" min="1" max="100" step="1" value="10" required>
+          <span class="field-hint">Enter a whole number from 1 to 100.</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="calculate" type="submit" disabled>Get the result</button>
+      </div>
+    </form>
+
+    <section class="results" id="results" aria-live="polite" hidden>
+      <div class="results-heading">
+        <h2 id="result-title">Your Guru position</h2>
+        <span class="range-label" id="range-label"></span>
+      </div>
+      <p class="summary" id="formula-summary"></p>
+      <p class="coverage-note" id="coverage-note" hidden></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Jupiter enters</th>
+              <th scope="col">Guru position for your sign</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+      <p class="empty-state" id="empty-state" hidden>No sign changes from the PDF fall within this date range.</p>
+    </section>
+
+    <p class="footnote">Transit dates from <a href="https://barbarapijan.com/bpa/Gochara_Guru/Guru_gochara_transits_table.htm#2000_until_2099" target="_blank" rel="noopener noreferrer">Barbara Pijan Lama’s Guru transit table</a>, based on Goravani Jyotish 3 beta 2. Dates follow that source’s Vedic transit calendar and differ from the supplied PDF. The source lists sign changes through August 17, 2099, with coverage through December 31, 2100.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const signs = [
+      { english: "Aries", marathi: "मेष" },
+      { english: "Taurus", marathi: "वृषभ" },
+      { english: "Gemini", marathi: "मिथुन" },
+      { english: "Cancer", marathi: "कर्क" },
+      { english: "Leo", marathi: "सिंह" },
+      { english: "Virgo", marathi: "कन्या" },
+      { english: "Libra", marathi: "तुला" },
+      { english: "Scorpio", marathi: "वृश्चिक" },
+      { english: "Sagittarius", marathi: "धनु" },
+      { english: "Capricorn", marathi: "मकर" },
+      { english: "Aquarius", marathi: "कुंभ" },
+      { english: "Pisces", marathi: "मीन" }
+    ];
+
+    const ingresses = [
+      { date: "2026-06-01", sign: 4 },
+      { date: "2026-12-30", sign: 5 },
+      { date: "2027-01-24", sign: 4, retrograde: true },
+      { date: "2027-06-25", sign: 5 },
+      { date: "2027-11-26", sign: 6 },
+      { date: "2028-02-28", sign: 5, retrograde: true },
+      { date: "2028-07-24", sign: 6 },
+      { date: "2028-12-26", sign: 7 },
+      { date: "2029-03-29", sign: 6, retrograde: true },
+      { date: "2029-08-24", sign: 7 },
+      { date: "2030-01-24", sign: 8 },
+      { date: "2030-05-01", sign: 7, retrograde: true },
+      { date: "2030-09-22", sign: 8 },
+      { date: "2031-02-17", sign: 9 },
+      { date: "2031-06-13", sign: 8, retrograde: true },
+      { date: "2031-12-15", sign: 9 },
+      { date: "2032-03-05", sign: 10 },
+      { date: "2032-08-12", sign: 9, retrograde: true },
+      { date: "2032-12-23", sign: 10 },
+      { date: "2033-03-17", sign: 11 },
+      { date: "2034-03-27", sign: 12 },
+      { date: "2035-04-05", sign: 1 },
+      { date: "2036-04-14", sign: 2 },
+      { date: "2036-09-09", sign: 3 },
+      { date: "2036-11-16", sign: 2, retrograde: true },
+      { date: "2037-04-26", sign: 3 },
+      { date: "2037-09-16", sign: 4 },
+      { date: "2038-01-17", sign: 3, retrograde: true },
+      { date: "2038-05-11", sign: 4 },
+      { date: "2038-12-07", sign: 5 },
+      { date: "2039-03-03", sign: 4, retrograde: true },
+      { date: "2039-06-01", sign: 5 },
+      { date: "2039-11-03", sign: 6 },
+      { date: "2040-04-05", sign: 5, retrograde: true },
+      { date: "2040-06-29", sign: 6 },
+      { date: "2040-12-03", sign: 7 },
+      { date: "2041-05-06", sign: 6, retrograde: true },
+      { date: "2041-07-30", sign: 7 },
+      { date: "2042-01-01", sign: 8 },
+      { date: "2042-06-09", sign: 7, retrograde: true },
+      { date: "2042-08-27", sign: 8 },
+      { date: "2043-01-27", sign: 9 },
+      { date: "2043-07-29", sign: 8, retrograde: true },
+      { date: "2043-09-11", sign: 9 },
+      { date: "2044-02-15", sign: 10 },
+      { date: "2045-03-01", sign: 11 },
+      { date: "2046-03-12", sign: 12 },
+      { date: "2047-03-21", sign: 1 },
+      { date: "2047-08-18", sign: 2 },
+      { date: "2047-12-10", sign: 1, retrograde: true },
+      { date: "2048-03-27", sign: 2 },
+      { date: "2048-08-12", sign: 3 },
+      { date: "2048-12-27", sign: 2, retrograde: true },
+      { date: "2049-04-03", sign: 3 },
+      { date: "2049-08-27", sign: 4 },
+      { date: "2050-03-07", sign: 3, retrograde: true },
+      { date: "2050-04-01", sign: 4 },
+      { date: "2050-09-18", sign: 5 },
+      { date: "2051-12-17", sign: 6 },
+      { date: "2052-11-15", sign: 7 },
+      { date: "2053-12-15", sign: 8 },
+      { date: "2055-01-10", sign: 9 },
+      { date: "2056-01-30", sign: 10 },
+      { date: "2057-02-13", sign: 11 },
+      { date: "2058-02-24", sign: 12 },
+      { date: "2059-03-03", sign: 1 },
+      { date: "2059-07-16", sign: 2 },
+      { date: "2059-11-25", sign: 1, retrograde: true },
+      { date: "2060-03-04", sign: 2 },
+      { date: "2060-07-23", sign: 3 },
+      { date: "2061-08-09", sign: 4 },
+      { date: "2062-09-02", sign: 5 },
+      { date: "2063-12-01", sign: 6 },
+      { date: "2064-12-31", sign: 7 },
+      { date: "2065-11-30", sign: 8 },
+      { date: "2066-12-26", sign: 9 },
+      { date: "2068-01-15", sign: 10 },
+      { date: "2069-01-29", sign: 11 },
+      { date: "2070-02-07", sign: 12 },
+      { date: "2070-06-23", sign: 1 },
+      { date: "2070-12-15", sign: 12, retrograde: true },
+      { date: "2071-02-09", sign: 1 },
+      { date: "2071-06-25", sign: 2 },
+      { date: "2072-07-06", sign: 3 },
+      { date: "2073-07-24", sign: 4 },
+      { date: "2074-08-18", sign: 5 },
+      { date: "2075-09-16", sign: 6 },
+      { date: "2076-12-16", sign: 7 },
+      { date: "2077-11-15", sign: 8 },
+      { date: "2078-12-11", sign: 9 },
+      { date: "2079-12-31", sign: 10 },
+      { date: "2081-01-12", sign: 11 },
+      { date: "2081-06-02", sign: 12 },
+      { date: "2081-08-30", sign: 11, retrograde: true },
+      { date: "2082-01-18", sign: 12 },
+      { date: "2082-05-31", sign: 1 },
+      { date: "2082-12-13", sign: 12, retrograde: true },
+      { date: "2082-12-25", sign: 1 },
+      { date: "2083-06-07", sign: 2 },
+      { date: "2084-06-20", sign: 3 },
+      { date: "2085-07-09", sign: 4 },
+      { date: "2086-08-03", sign: 5 },
+      { date: "2087-09-02", sign: 6 },
+      { date: "2088-12-02", sign: 7 },
+      { date: "2089-12-31", sign: 8 },
+      { date: "2090-11-25", sign: 9 },
+      { date: "2091-12-15", sign: 10 },
+      { date: "2092-05-10", sign: 11 },
+      { date: "2092-07-18", sign: 10, retrograde: true },
+      { date: "2092-12-25", sign: 11 },
+      { date: "2093-05-07", sign: 12 },
+      { date: "2093-12-14", sign: 11, retrograde: true },
+      { date: "2093-12-20", sign: 12 },
+      { date: "2094-05-12", sign: 1 },
+      { date: "2095-05-22", sign: 2 },
+      { date: "2096-06-04", sign: 3 },
+      { date: "2097-06-23", sign: 4 },
+      { date: "2098-07-18", sign: 5 },
+      { date: "2099-08-17", sign: 6 }
+    ];
+
+    const form = document.getElementById("position-form");
+    const zodiacSelect = document.getElementById("zodiac");
+    const yearsInput = document.getElementById("years");
+    const calculateButton = document.getElementById("calculate");
+    const results = document.getElementById("results");
+    const resultsBody = document.getElementById("results-body");
+    const resultsTitle = document.getElementById("result-title");
+    const rangeLabel = document.getElementById("range-label");
+    const formulaSummary = document.getElementById("formula-summary");
+    const coverageNote = document.getElementById("coverage-note");
+    const emptyState = document.getElementById("empty-state");
+    const sourceCoverageEnd = "2100-12-31";
+
+    signs.forEach((sign, index) => {
+      const option = document.createElement("option");
+      option.value = String(index + 1);
+      option.textContent = `${sign.english} · ${sign.marathi} (${index + 1})`;
+      zodiacSelect.append(option);
+    });
+
+    function parseDate(dateString) {
+      const [year, month, day] = dateString.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function formatDate(date) {
+      return new Intl.DateTimeFormat("en", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }).format(date);
+    }
+
+    function addYears(date, years) {
+      const result = new Date(date);
+      result.setFullYear(result.getFullYear() + years);
+      return result;
+    }
+
+    function asDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function calculateGuruPosition(zodiacNumber, jupiterSignNumber) {
+      const position = (12 - (zodiacNumber - 1) + jupiterSignNumber) % 12;
+      return position === 0 ? 12 : position;
+    }
+
+    function addTableRow(date, jupiterSignNumber, zodiacNumber, kind, retrograde = false) {
+      const row = document.createElement("tr");
+      const dateCell = document.createElement("td");
+      const jupiterCell = document.createElement("td");
+      const positionCell = document.createElement("td");
+      const enteredSign = signs[jupiterSignNumber - 1];
+      const positionNumber = calculateGuruPosition(zodiacNumber, jupiterSignNumber);
+      const positionSign = signs[positionNumber - 1];
+      const enteredName = document.createElement("span");
+      const positionName = document.createElement("span");
+
+      dateCell.className = "date-cell";
+      dateCell.textContent = formatDate(date);
+      enteredName.className = "sign-name";
+      enteredName.append(document.createTextNode(enteredSign.english));
+      const enteredMarathi = document.createElement("span");
+      enteredMarathi.className = "marathi";
+      enteredMarathi.textContent = enteredSign.marathi;
+      enteredName.append(enteredMarathi);
+      jupiterCell.append(enteredName);
+
+      if (kind === "current") {
+        const tag = document.createElement("span");
+        tag.className = "tag current-tag";
+        tag.textContent = "Current";
+        jupiterCell.append(tag);
+      } else if (retrograde) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "Retrograde";
+        jupiterCell.append(tag);
+      }
+
+      const positionBadge = document.createElement("span");
+      positionBadge.className = "position";
+      positionBadge.textContent = String(positionNumber);
+      positionName.className = "sign-name";
+      positionName.append(document.createTextNode(positionSign.english));
+      const positionMarathi = document.createElement("span");
+      positionMarathi.className = "marathi";
+      positionMarathi.textContent = positionSign.marathi;
+      positionName.append(positionMarathi);
+      positionCell.append(positionBadge, positionName);
+      row.append(dateCell, jupiterCell, positionCell);
+      resultsBody.append(row);
+    }
+
+    function updateButtonState() {
+      calculateButton.disabled = !zodiacSelect.value || !yearsInput.validity.valid;
+    }
+
+    zodiacSelect.addEventListener("change", updateButtonState);
+    yearsInput.addEventListener("input", updateButtonState);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      const zodiacNumber = Number(zodiacSelect.value);
+      const years = Number(yearsInput.value);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const endDate = addYears(today, years);
+      const todayKey = asDateKey(today);
+      const endKey = asDateKey(endDate);
+      const sign = signs[zodiacNumber - 1];
+      const currentIngress = [...ingresses].reverse().find((ingress) => ingress.date <= todayKey);
+
+      resultsBody.replaceChildren();
+      resultsTitle.textContent = `Guru position for ${sign.english} · ${sign.marathi}`;
+      rangeLabel.textContent = `${formatDate(today)} – ${formatDate(endDate)}`;
+      formulaSummary.textContent = `For ${sign.english} (${sign.marathi}, ${zodiacNumber}), each result uses (12 − (${zodiacNumber} − 1) + Jupiter’s sign number) modulo 12; a remainder of 0 is shown as position 12.`;
+
+      const exceedsSource = endKey > sourceCoverageEnd;
+      coverageNote.hidden = !exceedsSource;
+      if (exceedsSource) {
+        coverageNote.textContent = `The source table’s coverage ends on ${formatDate(parseDate(sourceCoverageEnd))}. It contains no records beyond that date, so this table does not predict later Jupiter sign changes.`;
+      }
+
+      if (!currentIngress || todayKey > sourceCoverageEnd) {
+        results.hidden = false;
+        emptyState.hidden = false;
+        emptyState.textContent = "The PDF does not include a Jupiter sign record for today, so a current position cannot be calculated from this source.";
+        return;
+      }
+
+      addTableRow(today, currentIngress.sign, zodiacNumber, "current");
+      const upcomingIngresses = ingresses.filter((ingress) => ingress.date > todayKey && ingress.date <= endKey);
+      upcomingIngresses.forEach((ingress) => {
+        addTableRow(parseDate(ingress.date), ingress.sign, zodiacNumber, "ingress", ingress.retrograde);
+      });
+      emptyState.hidden = upcomingIngresses.length > 0;
+      emptyState.textContent = "No sign changes from the PDF fall within this date range. The current position is shown above.";
+      results.hidden = false;
+    });
+  </script>
+</body>
+</html>
