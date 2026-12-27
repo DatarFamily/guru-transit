@@ -257,18 +257,10 @@
     .date-cell { min-width: 145px; }
 
     .date-range {
-      display: grid;
-      gap: 4px;
-      font-size: 13px;
-      line-height: 1.35;
-    }
-
-    .date-range strong {
       display: block;
-      color: var(--muted);
-      font-size: 10px;
-      letter-spacing: .06em;
-      text-transform: uppercase;
+      font-size: 13px;
+      white-space: nowrap;
+      line-height: 1.35;
     }
 
     .sign-name {
@@ -633,19 +625,7 @@
       dateCell.className = "date-cell";
       const dateRange = document.createElement("div");
       dateRange.className = "date-range";
-      const fromLabel = document.createElement("strong");
-      fromLabel.textContent = "From";
-      const fromValue = document.createElement("span");
-      fromValue.textContent = formatDate(fromDate);
-      const fromGroup = document.createElement("div");
-      fromGroup.append(fromLabel, fromValue);
-      const toLabel = document.createElement("strong");
-      toLabel.textContent = "To";
-      const toValue = document.createElement("span");
-      toValue.textContent = formatDate(toDate);
-      const toGroup = document.createElement("div");
-      toGroup.append(toLabel, toValue);
-      dateRange.append(fromGroup, toGroup);
+      dateRange.textContent = `${formatDate(fromDate)} to ${formatDate(toDate)}`;
       dateCell.append(dateRange);
       enteredName.className = "sign-name";
       enteredName.append(document.createTextNode(enteredSign.english));
