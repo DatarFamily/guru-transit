@@ -254,7 +254,22 @@
     td { font-size: 14px; }
     tbody tr:last-child td { border-bottom: 0; }
 
-    .date-cell { min-width: 145px; white-space: nowrap; font-weight: 650; }
+    .date-cell { min-width: 145px; }
+
+    .date-range {
+      display: grid;
+      gap: 4px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .date-range strong {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
 
     .sign-name {
       display: inline-flex;
@@ -582,6 +597,16 @@
       return result;
     }
 
+    function addDays(date, days) {
+      const result = new Date(date);
+      result.setDate(result.getDate() + days);
+      return result;
+    }
+
+    function earlierDate(first, second) {
+      return first <= second ? first : second;
+    }
+
     function asDateKey(date) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -594,7 +619,7 @@
       return position === 0 ? 12 : position;
     }
 
-    function addTableRow(date, jupiterSignNumber, zodiacNumber, kind, retrograde = false) {
+    function addTableRow(fromDate, toDate, jupiterSignNumber, zodiacNumber, kind, retrograde = false) {
       const row = document.createElement("tr");
       const dateCell = document.createElement("td");
       const jupiterCell = document.createElement("td");
@@ -606,7 +631,22 @@
       const positionName = document.createElement("span");
 
       dateCell.className = "date-cell";
-      dateCell.textContent = formatDate(date);
+      const dateRange = document.createElement("div");
+      dateRange.className = "date-range";
+      const fromLabel = document.createElement("strong");
+      fromLabel.textContent = "From";
+      const fromValue = document.createElement("span");
+      fromValue.textContent = formatDate(fromDate);
+      const fromGroup = document.createElement("div");
+      fromGroup.append(fromLabel, fromValue);
+      const toLabel = document.createElement("strong");
+      toLabel.textContent = "To";
+      const toValue = document.createElement("span");
+      toValue.textContent = formatDate(toDate);
+      const toGroup = document.createElement("div");
+      toGroup.append(toLabel, toValue);
+      dateRange.append(fromGroup, toGroup);
+      dateCell.append(dateRange);
       enteredName.className = "sign-name";
       enteredName.append(document.createTextNode(enteredSign.english));
       const enteredMarathi = document.createElement("span");
@@ -684,10 +724,22 @@
         return;
       }
 
-      addTableRow(today, currentIngress.sign, zodiacNumber, "current");
+      const coverageEndDate = parseDate(sourceCoverageEnd);
+      const periodBoundary = earlierDate(endDate, coverageEndDate);
+      const nextIngress = ingresses.find((ingress) => ingress.date > todayKey);
+      const currentToDate = nextIngress
+        ? earlierDate(addDays(parseDate(nextIngress.date), -1), periodBoundary)
+        : periodBoundary;
+      addTableRow(today, currentToDate, currentIngress.sign, zodiacNumber, "current");
       const upcomingIngresses = ingresses.filter((ingress) => ingress.date > todayKey && ingress.date <= endKey);
       upcomingIngresses.forEach((ingress) => {
-        addTableRow(parseDate(ingress.date), ingress.sign, zodiacNumber, "ingress", ingress.retrograde);
+        const ingressIndex = ingresses.indexOf(ingress);
+        const nextChange = ingresses[ingressIndex + 1];
+        const ingressFromDate = parseDate(ingress.date);
+        const ingressToDate = nextChange
+          ? earlierDate(addDays(parseDate(nextChange.date), -1), periodBoundary)
+          : periodBoundary;
+        addTableRow(ingressFromDate, ingressToDate, ingress.sign, zodiacNumber, "ingress", ingress.retrograde);
       });
       emptyState.hidden = upcomingIngresses.length > 0;
       emptyState.textContent = "No sign changes from the PDF fall within this date range. The current position is shown above.";
