@@ -618,9 +618,7 @@
       const positionCell = document.createElement("td");
       const enteredSign = signs[jupiterSignNumber - 1];
       const positionNumber = calculateGuruPosition(zodiacNumber, jupiterSignNumber);
-      const positionSign = signs[positionNumber - 1];
       const enteredName = document.createElement("span");
-      const positionName = document.createElement("span");
 
       dateCell.className = "date-cell";
       const dateRange = document.createElement("div");
@@ -654,13 +652,7 @@
       const positionBadge = document.createElement("span");
       positionBadge.className = "position";
       positionBadge.textContent = String(positionNumber);
-      positionName.className = "sign-name";
-      positionName.append(document.createTextNode(positionSign.english));
-      const positionMarathi = document.createElement("span");
-      positionMarathi.className = "marathi";
-      positionMarathi.textContent = positionSign.marathi;
-      positionName.append(positionMarathi);
-      positionCell.append(positionBadge, positionName);
+      positionCell.append(positionBadge);
       row.append(dateCell, jupiterCell, positionCell);
       resultsBody.append(row);
     }
